@@ -1,0 +1,867 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema de Pontuação com 40 Rodadas</title>
+    <style>
+        :root {
+            --primary: #3498db;
+            --secondary: #2c3e50;
+            --success: #2ecc71;
+            --danger: #e74c3c;
+            --warning: #f39c12;
+            --info: #1abc9c;
+            --light: #ecf0f1;
+            --dark: #34495e;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background-color: #f5f7fa;
+            color: #333;
+            line-height: 1.6;
+            overflow-x: hidden;
+        }
+        
+        .container {
+            max-width: 100%;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        header {
+            background: linear-gradient(135deg, var(--secondary), var(--primary));
+            color: white;
+            padding: 1.5rem 0;
+            text-align: center;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            margin-bottom: 2rem;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+        
+        h1 {
+            font-size: 2rem;
+            margin-bottom: 0.5rem;
+        }
+        
+        .subtitle {
+            font-size: 1rem;
+            opacity: 0.9;
+        }
+        
+        .card {
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            padding: 1.5rem;
+            margin-bottom: 2rem;
+        }
+        
+        .card h2 {
+            color: var(--secondary);
+            margin-bottom: 1rem;
+            padding-bottom: 0.5rem;
+            border-bottom: 2px solid var(--light);
+        }
+        
+        .dashboard {
+            display: grid;
+            grid-template-columns: 300px 1fr;
+            gap: 2rem;
+            margin-bottom: 2rem;
+        }
+        
+        .podium {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            margin: 1rem 0;
+        }
+        
+        .podium-item {
+            text-align: center;
+            background: white;
+            border-radius: 10px;
+            padding: 1.5rem;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+        
+        .podium-1 {
+            border-left: 5px solid gold;
+            order: 1;
+        }
+        
+        .podium-2 {
+            border-left: 5px solid silver;
+            order: 2;
+        }
+        
+        .podium-3 {
+            border-left: 5px solid #cd7f32; /* bronze */
+            order: 3;
+        }
+        
+        .podium-rank {
+            font-size: 1.8rem;
+            font-weight: bold;
+            color: var(--secondary);
+            min-width: 60px;
+        }
+        
+        .podium-info {
+            text-align: left;
+            flex-grow: 1;
+        }
+        
+        .podium-name {
+            font-size: 1.2rem;
+            font-weight: bold;
+            margin-bottom: 0.3rem;
+        }
+        
+        .podium-points {
+            font-size: 1rem;
+            font-weight: bold;
+            color: var(--success);
+        }
+        
+        .classification-container {
+            overflow-x: auto;
+            border-radius: 10px;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+        }
+        
+        .classification-table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 800px;
+        }
+        
+        .classification-table th,
+        .classification-table td {
+            padding: 0.8rem;
+            text-align: left;
+            border-bottom: 1px solid #ddd;
+        }
+        
+        .classification-table th {
+            background: var(--light);
+            color: var(--secondary);
+            font-weight: 600;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+        
+        .classification-table tr:hover {
+            background: #f9f9f9;
+        }
+        
+        .classification-table .position {
+            width: 60px;
+            text-align: center;
+            font-weight: bold;
+            position: sticky;
+            left: 0;
+            background: white;
+            z-index: 5;
+        }
+        
+        .classification-table .team-name {
+            width: 150px;
+            position: sticky;
+            left: 60px;
+            background: white;
+            z-index: 5;
+        }
+        
+        .classification-table .total-points {
+            width: 100px;
+            text-align: center;
+            font-weight: bold;
+            color: var(--success);
+            position: sticky;
+            left: 210px;
+            background: white;
+            z-index: 5;
+        }
+        
+        .classification-table .round-points {
+            width: 70px;
+            text-align: center;
+            min-width: 70px;
+        }
+        
+        .rounds-control {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+            flex-wrap: wrap;
+        }
+        
+        .rounds-control label {
+            margin-bottom: 0;
+            font-weight: 600;
+        }
+        
+        .rounds-control input {
+            width: 80px;
+        }
+        
+        .rounds-container {
+            display: flex;
+            overflow-x: auto;
+            gap: 1.5rem;
+            padding: 1rem 0.5rem;
+            margin-top: 1rem;
+        }
+        
+        .round-card {
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            padding: 1.2rem;
+            min-width: 280px;
+            flex-shrink: 0;
+        }
+        
+        .round-card h3 {
+            color: var(--secondary);
+            margin-bottom: 1rem;
+            padding-bottom: 0.5rem;
+            border-bottom: 1px solid var(--light);
+            text-align: center;
+        }
+        
+        .round-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        
+        .round-table th,
+        .round-table td {
+            padding: 0.6rem;
+            text-align: left;
+            border-bottom: 1px solid #eee;
+        }
+        
+        .round-table th {
+            background: var(--light);
+            color: var(--secondary);
+            font-weight: 600;
+            font-size: 0.8rem;
+        }
+        
+        .round-table .team-name {
+            width: 60%;
+        }
+        
+        .round-table .round-score {
+            width: 20%;
+        }
+        
+        .round-table .round-points {
+            width: 20%;
+            font-weight: bold;
+            color: var(--success);
+        }
+        
+        .round-table input {
+            width: 100%;
+            padding: 0.4rem;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 0.9rem;
+        }
+        
+        .round-table input:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 2px rgba(52, 152, 219, 0.2);
+        }
+        
+        .form-group {
+            margin-bottom: 1rem;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 600;
+            color: var(--dark);
+        }
+        
+        input, select {
+            width: 100%;
+            padding: 0.8rem;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 1rem;
+        }
+        
+        input:focus, select:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 2px rgba(52, 152, 219, 0.2);
+        }
+        
+        .btn {
+            display: inline-block;
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 0.8rem 1.5rem;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 1rem;
+            font-weight: 600;
+            transition: background 0.3s, transform 0.2s;
+        }
+        
+        .btn:hover {
+            background: #2980b9;
+            transform: translateY(-2px);
+        }
+        
+        .btn-block {
+            display: block;
+            width: 100%;
+        }
+        
+        .btn-success {
+            background: var(--success);
+        }
+        
+        .btn-success:hover {
+            background: #27ae60;
+        }
+        
+        .btn-danger {
+            background: var(--danger);
+        }
+        
+        .btn-danger:hover {
+            background: #c0392b;
+        }
+        
+        .btn-warning {
+            background: var(--warning);
+        }
+        
+        .btn-warning:hover {
+            background: #e67e22;
+        }
+        
+        .btn-info {
+            background: var(--info);
+        }
+        
+        .btn-info:hover {
+            background: #16a085;
+        }
+        
+        .btn-sm {
+            padding: 0.5rem 1rem;
+            font-size: 0.9rem;
+        }
+        
+        .actions {
+            display: flex;
+            gap: 1rem;
+            margin-top: 2rem;
+            flex-wrap: wrap;
+        }
+        
+        .edit-form {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 1.5rem;
+        }
+        
+        .edit-form .full-width {
+            grid-column: 1 / -1;
+        }
+        
+        .team-edit-card {
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            padding: 1.5rem;
+        }
+        
+        .team-edit-card h3 {
+            color: var(--secondary);
+            margin-bottom: 1rem;
+            padding-bottom: 0.5rem;
+            border-bottom: 1px solid var(--light);
+        }
+        
+        footer {
+            text-align: center;
+            margin-top: 3rem;
+            padding: 1.5rem;
+            color: #7f8c8d;
+            border-top: 1px solid #ecf0f1;
+        }
+        
+        .scroll-indicator {
+            text-align: center;
+            margin: 0.5rem 0;
+            color: var(--primary);
+            font-weight: 600;
+        }
+        
+        @media (max-width: 1200px) {
+            .dashboard {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        @media (max-width: 768px) {
+            .container {
+                padding: 10px;
+            }
+            
+            .card {
+                padding: 1rem;
+            }
+            
+            .podium-item {
+                flex-direction: column;
+                text-align: center;
+                gap: 0.5rem;
+            }
+            
+            .podium-info {
+                text-align: center;
+            }
+            
+            .actions {
+                flex-direction: column;
+            }
+            
+            .rounds-control {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+            
+            .edit-form {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="container">
+            <h1>Sistema de Pontuação com Rodadas</h1>
+            <p class="subtitle">Controle de pontuações por rodada para 5 times - Até 40 rodadas</p>
+        </div>
+    </header>
+    
+    <div class="container">
+        <div class="dashboard">
+            <div class="card">
+                <h2>Classificação Geral</h2>
+                <div class="podium">
+                    <div class="podium-item podium-1">
+                        <div class="podium-rank">🥇</div>
+                        <div class="podium-info">
+                            <div class="podium-name" id="first-place">Time A</div>
+                            <div class="podium-points" id="first-points">0 pontos</div>
+                        </div>
+                    </div>
+                    <div class="podium-item podium-2">
+                        <div class="podium-rank">🥈</div>
+                        <div class="podium-info">
+                            <div class="podium-name" id="second-place">Time B</div>
+                            <div class="podium-points" id="second-points">0 pontos</div>
+                        </div>
+                    </div>
+                    <div class="podium-item podium-3">
+                        <div class="podium-rank">🥉</div>
+                        <div class="podium-info">
+                            <div class="podium-name" id="third-place">Time C</div>
+                            <div class="podium-points" id="third-points">0 pontos</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="classification-container">
+                    <table class="classification-table">
+                        <thead>
+                            <tr>
+                                <th class="position">Pos</th>
+                                <th class="team-name">Time</th>
+                                <th class="total-points">Total</th>
+                                <th id="rounds-header" class="round-points">R1</th>
+                                <!-- As colunas de rodadas serão geradas dinamicamente -->
+                            </tr>
+                        </thead>
+                        <tbody id="classification-body">
+                            <!-- As linhas da tabela serão geradas aqui pelo JavaScript -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            
+            <div class="card">
+                <h2>Configuração</h2>
+                <div class="rounds-control">
+                    <label for="rounds-count">Número de Rodadas:</label>
+                    <input type="number" id="rounds-count" min="1" max="40" value="10">
+                    <button class="btn btn-info" id="apply-rounds">Aplicar</button>
+                </div>
+                
+                <div class="actions">
+                    <button class="btn btn-success" id="calculate-btn">Calcular Todas as Rodadas</button>
+                    <button class="btn btn-danger" id="reset-btn">Resetar Tudo</button>
+                </div>
+                
+                <div class="edit-form" style="margin-top: 2rem;">
+                    <div class="team-edit-card">
+                        <h3>Editar Times</h3>
+                        <div class="form-group">
+                            <label for="time-1-name">Time 1</label>
+                            <input type="text" id="time-1-name" placeholder="Nome do Time 1">
+                        </div>
+                        <div class="form-group">
+                            <label for="time-2-name">Time 2</label>
+                            <input type="text" id="time-2-name" placeholder="Nome do Time 2">
+                        </div>
+                        <div class="form-group">
+                            <label for="time-3-name">Time 3</label>
+                            <input type="text" id="time-3-name" placeholder="Nome do Time 3">
+                        </div>
+                        <div class="form-group">
+                            <label for="time-4-name">Time 4</label>
+                            <input type="text" id="time-4-name" placeholder="Nome do Time 4">
+                        </div>
+                        <div class="form-group">
+                            <label for="time-5-name">Time 5</label>
+                            <input type="text" id="time-5-name" placeholder="Nome do Time 5">
+                        </div>
+                        <button class="btn btn-success btn-block" id="update-teams-btn">Atualizar Nomes</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="card">
+            <h2>Rodadas</h2>
+            <div class="scroll-indicator">← Role horizontalmente para ver mais rodadas →</div>
+            <div class="rounds-container" id="rounds-container">
+                <!-- Os cards de rodadas serão gerados dinamicamente -->
+            </div>
+        </div>
+        
+        <div class="card">
+            <h2>Regras do Sistema</h2>
+            <p>O sistema funciona da seguinte forma:</p>
+            <ul style="padding-left: 1.5rem; margin-top: 0.5rem;">
+                <li>Os 5 times competem em múltiplas rodadas (até 40)</li>
+                <li>Em cada rodada, os times recebem pontuações</li>
+                <li>O time com a <strong>maior pontuação</strong> na rodada recebe <strong>3 pontos</strong></li>
+                <li>O time com a <strong>segunda maior pontuação</strong> recebe <strong>2 pontos</strong></li>
+                <li>O time com a <strong>terceira maior pontuação</strong> recebe <strong>1 ponto</strong></li>
+                <li>Os pontos de todas as rodadas são somados para formar a classificação geral</li>
+                <li>Clique em "Calcular Todas as Rodadas" para atualizar a classificação</li>
+            </ul>
+        </div>
+    </div>
+    
+    <footer>
+        <div class="container">
+            <p>Sistema de Pontuação com Rodadas &copy; 2023</p>
+        </div>
+    </footer>
+
+    <script>
+        // Dados iniciais
+        let teams = [
+            { id: 1, name: "Time A", totalPoints: 0 },
+            { id: 2, name: "Time B", totalPoints: 0 },
+            { id: 3, name: "Time C", totalPoints: 0 },
+            { id: 4, name: "Time D", totalPoints: 0 },
+            { id: 5, name: "Time E", totalPoints: 0 }
+        ];
+        
+        let rounds = 10; // Número inicial de rodadas
+        let roundData = {}; // Armazenará as pontuações de cada rodada
+        
+        // Elementos do DOM
+        const classificationBody = document.getElementById('classification-body');
+        const roundsHeader = document.getElementById('rounds-header');
+        const roundsCount = document.getElementById('rounds-count');
+        const applyRoundsBtn = document.getElementById('apply-rounds');
+        const roundsContainer = document.getElementById('rounds-container');
+        const calculateBtn = document.getElementById('calculate-btn');
+        const resetBtn = document.getElementById('reset-btn');
+        const updateTeamsBtn = document.getElementById('update-teams-btn');
+        
+        // Elementos do pódio
+        const firstPlace = document.getElementById('first-place');
+        const firstPoints = document.getElementById('first-points');
+        
+        const secondPlace = document.getElementById('second-place');
+        const secondPoints = document.getElementById('second-points');
+        
+        const thirdPlace = document.getElementById('third-place');
+        const thirdPoints = document.getElementById('third-points');
+        
+        // Inicializar a interface
+        function initializeUI() {
+            // Inicializar dados das rodadas
+            initializeRoundData();
+            
+            // Preencher o formulário de edição
+            teams.forEach(team => {
+                document.getElementById(`time-${team.id}-name`).value = team.name;
+            });
+            
+            // Gerar interface das rodadas
+            generateRoundCards();
+            
+            // Calcular pontos e atualizar a interface
+            calculateAllRounds();
+        }
+        
+        // Inicializar dados das rodadas
+        function initializeRoundData() {
+            roundData = {};
+            for (let i = 1; i <= rounds; i++) {
+                roundData[i] = {};
+                teams.forEach(team => {
+                    roundData[i][team.id] = {
+                        score: Math.floor(Math.random() * 100), // Valor aleatório para exemplo
+                        points: 0
+                    };
+                });
+            }
+        }
+        
+        // Gerar cards para cada rodada
+        function generateRoundCards() {
+            roundsContainer.innerHTML = '';
+            
+            for (let i = 1; i <= rounds; i++) {
+                const roundCard = document.createElement('div');
+                roundCard.className = 'round-card';
+                
+                const table = document.createElement('table');
+                table.className = 'round-table';
+                
+                let tableHTML = `
+                    <thead>
+                        <tr>
+                            <th colspan="3" style="text-align: center;">Rodada ${i}</th>
+                        </tr>
+                        <tr>
+                            <th class="team-name">Time</th>
+                            <th class="round-score">Pontuação</th>
+                            <th class="round-points">Pontos</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                `;
+                
+                teams.forEach(team => {
+                    tableHTML += `
+                        <tr>
+                            <td class="team-name">${team.name}</td>
+                            <td class="round-score">
+                                <input type="number" class="round-score-input" data-round="${i}" data-team="${team.id}" 
+                                       value="${roundData[i][team.id].score}" min="0">
+                            </td>
+                            <td class="round-points" data-round="${i}" data-team="${team.id}">${roundData[i][team.id].points}</td>
+                        </tr>
+                    `;
+                });
+                
+                tableHTML += '</tbody>';
+                table.innerHTML = tableHTML;
+                roundCard.appendChild(table);
+                roundsContainer.appendChild(roundCard);
+            }
+            
+            // Adicionar event listeners aos inputs de pontuação
+            document.querySelectorAll('.round-score-input').forEach(input => {
+                input.addEventListener('change', function() {
+                    const round = parseInt(this.getAttribute('data-round'));
+                    const teamId = parseInt(this.getAttribute('data-team'));
+                    const score = parseInt(this.value) || 0;
+                    
+                    roundData[round][teamId].score = score;
+                });
+            });
+        }
+        
+        // Calcular pontos para uma rodada específica
+        function calculateRoundPoints(roundNumber) {
+            // Criar array com as pontuações da rodada
+            const roundScores = teams.map(team => ({
+                id: team.id,
+                score: roundData[roundNumber][team.id].score
+            }));
+            
+            // Ordenar por pontuação (decrescente)
+            roundScores.sort((a, b) => b.score - a.score);
+            
+            // Zerar pontos da rodada para todos os times
+            teams.forEach(team => {
+                roundData[roundNumber][team.id].points = 0;
+            });
+            
+            // Atribuir pontos aos três primeiros
+            if (roundScores[0]) roundData[roundNumber][roundScores[0].id].points = 3;
+            if (roundScores[1]) roundData[roundNumber][roundScores[1].id].points = 2;
+            if (roundScores[2]) roundData[roundNumber][roundScores[2].id].points = 1;
+            
+            // Atualizar a exibição dos pontos na tabela da rodada
+            teams.forEach(team => {
+                const pointsCell = document.querySelector(`.round-points[data-round="${roundNumber}"][data-team="${team.id}"]`);
+                if (pointsCell) {
+                    pointsCell.textContent = roundData[roundNumber][team.id].points;
+                }
+            });
+        }
+        
+        // Calcular todas as rodadas e atualizar a classificação geral
+        function calculateAllRounds() {
+            // Calcular pontos para cada rodada
+            for (let i = 1; i <= rounds; i++) {
+                calculateRoundPoints(i);
+            }
+            
+            // Calcular pontos totais para cada time
+            teams.forEach(team => {
+                team.totalPoints = 0;
+                for (let i = 1; i <= rounds; i++) {
+                    team.totalPoints += roundData[i][team.id].points;
+                }
+            });
+            
+            // Atualizar a interface
+            renderClassificationTable();
+            updatePodium();
+        }
+        
+        // Renderizar a tabela de classificação
+        function renderClassificationTable() {
+            classificationBody.innerHTML = '';
+            
+            // Atualizar cabeçalho com as rodadas
+            let headerHTML = '<th class="position">Pos</th><th class="team-name">Time</th><th class="total-points">Total</th>';
+            for (let i = 1; i <= rounds; i++) {
+                headerHTML += `<th class="round-points">R${i}</th>`;
+            }
+            document.querySelector('.classification-table thead tr').innerHTML = headerHTML;
+            
+            // Ordenar times por pontos totais (decrescente)
+            const sortedTeams = [...teams].sort((a, b) => b.totalPoints - a.totalPoints);
+            
+            sortedTeams.forEach((team, index) => {
+                const row = document.createElement('tr');
+                
+                // Destaque para os primeiros colocados
+                if (index === 0) row.style.backgroundColor = 'rgba(255, 215, 0, 0.1)';
+                if (index === 1) row.style.backgroundColor = 'rgba(192, 192, 192, 0.1)';
+                if (index === 2) row.style.backgroundColor = 'rgba(205, 127, 50, 0.1)';
+                
+                let rowHTML = `
+                    <td class="position">${index + 1}º</td>
+                    <td class="team-name">${team.name}</td>
+                    <td class="total-points">${team.totalPoints}</td>
+                `;
+                
+                // Adicionar pontos de cada rodada
+                for (let i = 1; i <= rounds; i++) {
+                    rowHTML += `<td class="round-points">${roundData[i][team.id].points}</td>`;
+                }
+                
+                row.innerHTML = rowHTML;
+                classificationBody.appendChild(row);
+            });
+        }
+        
+        // Atualizar o pódio
+        function updatePodium() {
+            // Ordenar times por pontos totais (decrescente)
+            const sortedTeams = [...teams].sort((a, b) => b.totalPoints - a.totalPoints);
+            
+            // Atualizar os elementos do pódio
+            if (sortedTeams[0]) {
+                firstPlace.textContent = sortedTeams[0].name;
+                firstPoints.textContent = `${sortedTeams[0].totalPoints} pontos`;
+            }
+            
+            if (sortedTeams[1]) {
+                secondPlace.textContent = sortedTeams[1].name;
+                secondPoints.textContent = `${sortedTeams[1].totalPoints} pontos`;
+            }
+            
+            if (sortedTeams[2]) {
+                thirdPlace.textContent = sortedTeams[2].name;
+                thirdPoints.textContent = `${sortedTeams[2].totalPoints} pontos`;
+            }
+        }
+        
+        // Event Listeners
+        applyRoundsBtn.addEventListener('click', function() {
+            const newRounds = parseInt(roundsCount.value) || 10;
+            if (newRounds >= 1 && newRounds <= 40) {
+                rounds = newRounds;
+                initializeRoundData();
+                generateRoundCards();
+                calculateAllRounds();
+            } else {
+                alert('Por favor, insira um número entre 1 e 40');
+            }
+        });
+        
+        calculateBtn.addEventListener('click', calculateAllRounds);
+        
+        resetBtn.addEventListener('click', function() {
+            if (confirm('Tem certeza que deseja resetar todos os dados?')) {
+                teams = teams.map(team => ({
+                    id: team.id,
+                    name: `Time ${String.fromCharCode(64 + team.id)}`,
+                    totalPoints: 0
+                }));
+                
+                rounds = 10;
+                roundsCount.value = 10;
+                initializeRoundData();
+                initializeUI();
+            }
+        });
+        
+        updateTeamsBtn.addEventListener('click', function() {
+            // Atualizar todos os times com os valores do formulário
+            teams.forEach(team => {
+                team.name = document.getElementById(`time-${team.id}-name`).value || `Time ${String.fromCharCode(64 + team.id)}`;
+            });
+            
+            // Atualizar a interface
+            generateRoundCards();
+            calculateAllRounds();
+        });
+        
+        // Inicializar a aplicação
+        initializeUI();
+    </script>
+</body>
+</html>
